@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "誤嚥・窒息リスク評価",
+  "short_name": "誤嚥リスク評価",
+  "description": "入院患者の誤嚥・窒息リスクを評価し、食事形態と観察・ST介入の必要性を判定します。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#edf3f5",
+  "theme_color": "#153f52",
+  "categories": ["medical", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

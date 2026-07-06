@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#153f52">
+  <meta name="application-name" content="誤嚥・窒息リスク評価">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>誤嚥・窒息リスク評価</title>
+  <style>
+    :root {
+      --ink: #14212b;
+      --muted: #5e6b75;
+      --line: #d9e1e6;
+      --paper: #ffffff;
+      --canvas: #edf3f5;
+      --navy: #153f52;
+      --teal: #0d7c77;
+      --teal-pale: #e8f5f3;
+      --red: #c9212d;
+      --red-pale: #fff0f1;
+      --amber: #a75b00;
+      --amber-pale: #fff7e8;
+      --shadow: 0 10px 30px rgba(24, 51, 65, .09);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+      line-height: 1.55;
+    }
+    button, input, select, textarea { font: inherit; }
+
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 20px;
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { font-weight: 800; letter-spacing: .02em; font-size: 1.08rem; }
+    .privacy { color: #d7e7ec; font-size: .78rem; white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .install-button {
+      display: none;
+      padding: 6px 12px;
+      color: #fff;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.55);
+      border-radius: 7px;
+      font-size: .78rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .install-button.show { display: inline-block; }
+    .install-button:hover { background: rgba(255,255,255,.2); }
+
+    main { max-width: 1080px; margin: 24px auto 56px; padding: 0 18px; }
+    .result-card {
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 20px 24px;
+      background: var(--paper);
+      border: 2px solid var(--red);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .group-label { color: var(--muted); font-size: .78rem; font-weight: 700; }
+    .group {
+      color: var(--red);
+      font-size: clamp(1.65rem, 5vw, 2.5rem);
+      font-weight: 900;
+      letter-spacing: .01em;
+      line-height: 1.15;
+    }
+    .recommendation { font-weight: 800; font-size: 1.03rem; }
+    .reason { color: var(--muted); font-size: .84rem; margin-top: 3px; }
+    .score-pill {
+      min-width: 86px;
+      padding: 9px 12px;
+      text-align: center;
+      background: var(--red-pale);
+      color: var(--red);
+      border-radius: 10px;
+      font-weight: 800;
+    }
+    .score-pill span { display: block; font-size: 1.35rem; }
+
+    .section {
+      margin-top: 18px;
+      padding: 24px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgba(24, 51, 65, .04);
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1, h2, p { margin-top: 0; }
+    h2 { margin-bottom: 3px; font-size: 1.18rem; color: var(--navy); }
+    .help { margin: 0; color: var(--muted); font-size: .84rem; }
+    .section-total {
+      flex: 0 0 auto;
+      color: var(--teal);
+      background: var(--teal-pale);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .patient-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr .7fr 1fr;
+      gap: 14px;
+    }
+    .field.wide { grid-column: span 2; }
+    label.field > span { display: block; margin-bottom: 5px; color: #34434d; font-size: .82rem; font-weight: 700; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #bfcbd2;
+      border-radius: 8px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,124,119,.14); }
+
+    .items { display: grid; gap: 9px; }
+    .check-row {
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      min-height: 48px;
+      padding: 11px 13px;
+      background: #fbfcfd;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .check-row:hover { border-color: #9eb1bb; }
+    .check-row:has(input:checked) { border-color: var(--teal); background: var(--teal-pale); }
+    .redflags .check-row:has(input:checked) { border-color: var(--red); background: var(--red-pale); }
+    input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--teal); }
+    .redflags input[type="checkbox"] { accent-color: var(--red); }
+    .points { color: var(--teal); font-weight: 800; white-space: nowrap; }
+    .auto-note { display: block; color: var(--muted); font-size: .75rem; }
+    .check-row.is-auto { background: #f3f6f7; }
+
+    .red-alert {
+      display: none;
+      margin: -4px 0 14px;
+      padding: 10px 12px;
+      color: #8c1720;
+      background: var(--red-pale);
+      border-left: 4px solid var(--red);
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: .87rem;
+    }
+    .red-alert.show { display: block; }
+
+    #observationSection[hidden] { display: none; }
+    .observation-callout {
+      margin-bottom: 15px;
+      padding: 11px 13px;
+      background: var(--amber-pale);
+      color: #734400;
+      border-radius: 7px;
+      font-size: .87rem;
+    }
+    .action-box {
+      margin-top: 17px;
+      padding: 17px;
+      background: var(--teal-pale);
+      border: 1px solid #a8d7d2;
+      border-radius: 9px;
+    }
+    .action-box strong { color: #075f5b; font-size: 1.04rem; }
+
+    .footer-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .btn {
+      min-height: 42px;
+      padding: 9px 16px;
+      border: 1px solid #aebcc4;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f6f8f9; }
+    .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .disclaimer { margin: 16px 4px 0; color: var(--muted); font-size: .76rem; text-align: center; }
+
+    @media (max-width: 760px) {
+      .privacy { display: none; }
+      main { margin-top: 14px; padding: 0 10px; }
+      .result-card { position: static; grid-template-columns: 1fr auto; padding: 17px; }
+      .result-main { grid-column: 1 / -1; grid-row: 2; }
+      .patient-grid { grid-template-columns: 1fr 1fr; }
+      .field.wide { grid-column: span 2; }
+      .section { padding: 18px 14px; }
+    }
+    @media (max-width: 460px) {
+      .patient-grid { grid-template-columns: 1fr; }
+      .field.wide { grid-column: auto; }
+      .check-row { grid-template-columns: 24px 1fr; }
+      .points { grid-column: 2; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 11mm; }
+      body { background: #fff; font-size: 10.5pt; }
+      .topbar, .footer-actions, .disclaimer { display: none !important; }
+      main { max-width: none; margin: 0; padding: 0; }
+      .result-card { position: static; box-shadow: none; break-inside: avoid; }
+      .section { box-shadow: none; padding: 14px; margin-top: 10px; break-inside: avoid; }
+      .check-row { min-height: 0; padding: 6px 8px; }
+      .check-row:not(:has(input:checked)) { color: #7b858b; }
+      input, select { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">誤嚥・窒息リスク評価</div>
+      <div class="header-actions">
+        <div class="privacy">院内評価用｜入力内容は端末内にも保存されません</div>
+        <button type="button" class="install-button" id="installButton">アプリをインストール</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="result-card" aria-live="polite" aria-label="判定結果">
+      <div>
+        <div class="group-label">患者グループ</div>
+        <div class="group" id="groupName">D</div>
+      </div>
+      <div class="result-main">
+        <div class="recommendation" id="recommendation">食事形態変更なし＋観察不要</div>
+        <div class="reason" id="groupReason">スコアリング①：0点（2点以下）</div>
+      </div>
+      <div class="score-pill">スコア①<span id="score1Top">0点</span></div>
+    </section>
+
+    <form id="assessmentForm" autocomplete="off">
+      <section class="section redflags">
+        <div class="section-head">
+          <div><h2>赤旗項目</h2><p class="help">1項目でも該当すれば、スコアに関わらずグループAです</p></div>
+          <div class="section-total" id="redFlagCount">該当なし</div>
+        </div>
+        <div class="red-alert" id="redAlert">赤旗項目あり：グループAとして対応してください</div>
+        <div class="items" id="redFlagItems"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><h2>スコアリング①</h2><p class="help">入院時評価｜該当する項目を選択してください</p></div>
+          <div class="section-total" id="score1Total">合計 0点</div>
+        </div>
+        <div class="items" id="score1Items"></div>
+      </section>
+
+      <section class="section" id="observationSection" hidden>
+        <div class="section-head">
+          <div><h2>スコアリング②</h2><p class="help">看護師による初回食事観察後に入力してください</p></div>
+          <div class="section-total" id="score2Total">合計 0点</div>
+        </div>
+        <div class="observation-callout" id="observationCallout">グループB/Cは初回食事観察が必要です。</div>
+        <div class="items" id="score2Items"></div>
+        <div class="action-box" aria-live="polite">
+          <div class="help">スコアリング②による対応</div>
+          <strong id="score2Action">見守り不要</strong>
+        </div>
+      </section>
+
+      <div class="footer-actions">
+        <button class="btn" type="button" id="resetButton">入力をクリア</button>
+        <button class="btn primary" type="button" id="printButton">評価票を印刷</button>
+      </div>
+      <p class="disclaimer">本ツールは院内スクリーニングの補助です。最終的な食事形態・介入は患者の状態と院内手順に基づき判断してください。</p>
+    </form>
+  </main>
+
+  <script>
+    'use strict';
+
+    const redFlags = [
+      '今回の入院で誤嚥性肺炎、または強く疑う',
+      '唾液でむせる、流涎が多い、痰がらみが強い',
+      '食事前から湿性嗄声、ゴロゴロ声',
+      '意識障害、強い傾眠、せん妄で食事参加が不安定',
+      '酸素需要増加、呼吸苦、SpO₂不安定',
+      '急性脳卒中、脳幹病変、球麻痺・仮性球麻痺疑い',
+      '食事中の窒息・吸引を要した既往がある',
+      'ST介入中、嚥下食、とろみ必須'
+    ];
+
+    const scoring1 = [
+      ['ST介入中、嚥下食・とろみ・食事介助あり', 4],
+      ['1〜3か月以内に、むせ・飲み込みにくさ・食事量低下・食形態低下がある', 4],
+      ['誤嚥性肺炎の既往、または反復性肺炎', 3],
+      ['脳血管障害の既往＋嚥下障害／構音障害／麻痺／仮性球麻痺疑い', 3],
+      ['パーキンソン病、進行性神経疾患', 2],
+      ['認知症・見当識障害があり、食事指示が入りにくい', 2],
+      ['早食い・詰め込み・丸のみの既往', 2],
+      ['臼歯部咬合なし、義歯不適合、義歯未装着、咀嚼困難', 2],
+      ['食事は自立しているが、認知低下または詰め込みがある', 2],
+      ['脱水、発熱、急性感染、全身状態低下', 2],
+      ['80歳以上', 1]
+    ];
+
+    const scoring2 = [
+      ['食事中または食後に明らかなむせ込みが複数回ある', 4],
+      ['湿性嗄声、ゴロゴロ声、食後の痰増加、咳払いがある', 4],
+      ['食事中または食後にSpO₂低下、呼吸苦、喘鳴がある', 4],
+      ['食物が口腔内に残る、頬にためる、送り込み困難', 3],
+      ['飲み込みに時間がかかる、嚥下後に複数回嚥下する', 3],
+      ['食事時間が30分以上、または途中で疲労が強い', 2],
+      ['一口量が多い、早食い、詰め込み、丸のみ', 2],
+      ['姿勢保持が不安定、頸部後屈、食事中に傾く', 2],
+      ['声かけでペース調整できる', 1],
+      ['軽度の口腔残渣のみ、自己修正可能', 1]
+    ];
+
+    const $ = (id) => document.getElementById(id);
+
+    function makeCheckbox(text, points, name, index, autoType) {
+      const label = document.createElement('label');
+      label.className = 'check-row' + (autoType ? ' is-auto' : '');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.name = name;
+      box.value = points || 1;
+      box.id = `${name}-${index}`;
+      if (autoType) { box.dataset.auto = autoType; box.disabled = true; }
+      const wording = document.createElement('span');
+      wording.textContent = text;
+      if (autoType) {
+        const note = document.createElement('small');
+        note.className = 'auto-note';
+        note.textContent = '年齢欄から自動判定';
+        wording.appendChild(note);
+      }
+      label.append(box, wording);
+      if (points) {
+        const point = document.createElement('span');
+        point.className = 'points';
+        point.textContent = `${points}点`;
+        label.appendChild(point);
+      }
+      return label;
+    }
+
+    redFlags.forEach((text, i) => $('redFlagItems').appendChild(makeCheckbox(text, 0, 'redflag', i)));
+    scoring1.forEach(([text, points, auto], i) => $('score1Items').appendChild(makeCheckbox(text, points, 'score1', i, auto)));
+    scoring2.forEach(([text, points], i) => $('score2Items').appendChild(makeCheckbox(text, points, 'score2', i)));
+
+    function checkedCount(name) {
+      return document.querySelectorAll(`input[name="${name}"]:checked`).length;
+    }
+    function checkedScore(name) {
+      return [...document.querySelectorAll(`input[name="${name}"]:checked`)]
+        .reduce((sum, box) => sum + Number(box.value), 0);
+    }
+
+    function getGroup(score, hasRedFlag) {
+      if (hasRedFlag || score >= 9) return { code: 'A', text: '二度炊き・超みじん＋ST介入' };
+      if (score >= 6) {
+        const dentalRisk = $('score1-7').checked;
+        if (!dentalRisk) return { code: 'B-2', text: '二度炊き・刻み菜＋看護師初回食事観察' };
+        return { code: 'B-1', text: '二度炊き・超みじん菜＋看護師初回食事観察' };
+      }
+      if (score >= 3) return { code: 'C', text: '食事形態変更なし＋看護師初回食事観察' };
+      return { code: 'D', text: '食事形態変更なし＋観察不要' };
+    }
+
+    function update() {
+      const score1 = checkedScore('score1');
+      const redCount = checkedCount('redflag');
+      const hasRedFlag = redCount > 0;
+      const group = getGroup(score1, hasRedFlag);
+
+      $('score1Total').textContent = `合計 ${score1}点`;
+      $('score1Top').textContent = `${score1}点`;
+      $('redFlagCount').textContent = hasRedFlag ? `${redCount}項目 該当` : '該当なし';
+      $('redAlert').classList.toggle('show', hasRedFlag);
+      $('groupName').textContent = group.code;
+      $('recommendation').textContent = group.text;
+
+      let reason;
+      if (hasRedFlag) reason = `赤旗項目 ${redCount}件あり（スコアリング①：${score1}点）`;
+      else if (score1 >= 9) reason = `スコアリング①：${score1}点（9点以上）`;
+      else if (score1 >= 6) {
+        const dentalText = $('score1-7').checked ? '臼歯部咬合・義歯等の項目に該当' : '臼歯部咬合・義歯等の項目に非該当';
+        reason = `スコアリング①：${score1}点（6〜8点）・${dentalText}`;
+      } else if (score1 >= 3) reason = `スコアリング①：${score1}点（3〜5点）`;
+      else reason = `スコアリング①：${score1}点（2点以下）`;
+      $('groupReason').textContent = reason;
+
+      const needsObservation = group.code.startsWith('B') || group.code === 'C';
+      $('observationSection').hidden = !needsObservation;
+      $('observationCallout').textContent = `グループ${group.code}：看護師による初回食事観察後に入力してください。`;
+
+      const score2 = checkedScore('score2');
+      $('score2Total').textContent = `合計 ${score2}点`;
+      $('score2Action').textContent = score2 >= 9 ? 'ST介入を強く推奨' :
+        score2 >= 6 ? '医師に報告し、ST相談候補とする' :
+        score2 >= 3 ? '通常食事介助・初回以降も見守り' : '見守り不要';
+    }
+
+    $('assessmentForm').addEventListener('input', update);
+    $('assessmentForm').addEventListener('change', update);
+    $('printButton').addEventListener('click', () => window.print());
+    $('resetButton').addEventListener('click', () => {
+      if (!window.confirm('入力内容をすべてクリアしますか？')) return;
+      $('assessmentForm').reset();
+      update();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    update();
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      $('installButton').classList.add('show');
+    });
+    $('installButton').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      $('installButton').classList.remove('show');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      $('installButton').classList.remove('show');
+    });
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // 評価機能はService Workerなしでも利用できます。
+        });
+      });
+    }
+  </script>
+</body>
+</html>
